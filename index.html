@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Face Motion</title>
+<meta name="description" content="Ta caméra anime une tête 3D en temps réel : yeux, sourcils, bouche, mâchoire et rotation de la tête.">
+<meta name="theme-color" content="#101114">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Face Motion">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<main id="app">
+  <canvas id="stage" aria-label="Scène : vidéo et tête 3D"></canvas>
+  <video id="video" playsinline muted loop></video>
+
+  <header id="top">
+    <span class="brand">Face Motion</span>
+    <span id="status" class="pill"><i></i><b>Chargement…</b></span>
+  </header>
+
+  <section id="intro" class="panel">
+    <h1>Ton visage anime une tête 3D</h1>
+    <p>Fais des grimaces devant la caméra : la tête reproduit tes yeux, tes sourcils, ta bouche et les mouvements de ta tête, en direct.</p>
+    <div class="row">
+      <button id="btnCamIntro" class="primary" type="button">Activer la caméra</button>
+      <button id="btnFileIntro" type="button">Choisir une vidéo</button>
+    </div>
+    <div id="load" class="load"><span id="loadBar"></span></div>
+    <p id="loadText" class="small">Chargement du suivi du visage…</p>
+    <p class="small">Tout se passe sur ton appareil : aucune image n'est envoyée.</p>
+  </section>
+
+  <nav id="bar" aria-label="Commandes">
+    <button id="btnCam" type="button" title="Caméra" aria-label="Caméra">
+      <svg viewBox="0 0 24 24"><path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Caméra</span>
+    </button>
+    <button id="btnFile" type="button" title="Vidéo" aria-label="Choisir une vidéo">
+      <svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg><span>Vidéo</span>
+    </button>
+    <button id="btnLayout" type="button" title="Disposition" aria-label="Changer la disposition">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="14.5" r="3"/></svg><span id="layoutName">Médaillon</span>
+    </button>
+    <button id="btnRec" class="rec" type="button" aria-label="Enregistrer une vidéo"><i></i></button>
+    <button id="btnWire" type="button" title="Maillage" aria-pressed="true" aria-label="Afficher le maillage">
+      <svg viewBox="0 0 24 24"><path d="M12 3l8 5v8l-8 5-8-5V8z"/><path d="M4 8l8 5 8-5M12 13v8"/></svg><span>Maillage</span>
+    </button>
+    <button id="btnNeutral" type="button" title="Visage neutre" aria-label="Enregistrer le visage neutre">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 10h.01M15.5 10h.01M8.5 15h7"/></svg><span>Neutre</span>
+    </button>
+    <button id="btnSettings" type="button" title="Réglages" aria-label="Réglages">
+      <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Réglages</span>
+    </button>
+  </nav>
+
+  <div id="timer" class="pill" hidden><i></i><b>0:00</b></div>
+
+  <section id="sheet" class="panel" hidden>
+    <h2>Réglages</h2>
+    <label>Amplifier les expressions <output id="ampOut">1,0×</output>
+      <input id="amp" type="range" min="1" max="2.2" step="0.1" value="1"></label>
+    <label>Lissage du mouvement <output id="smoothOut">50 %</output>
+      <input id="smooth" type="range" min="0" max="0.9" step="0.05" value="0.5"></label>
+    <label>Zoom sur la tête <output id="zoomOut">1,0×</output>
+      <input id="zoom" type="range" min="0.7" max="1.8" step="0.05" value="1"></label>
+    <label class="check"><input id="mirror" type="checkbox" checked> Effet miroir</label>
+    <p class="small">« Neutre » enregistre ton visage au repos : l'amplification part de là.</p>
+    <button id="btnClose" type="button" class="primary">Fermer</button>
+  </section>
+
+  <section id="result" class="panel" hidden>
+    <h2>Ta vidéo</h2>
+    <video id="resultVideo" playsinline controls loop></video>
+    <div class="row">
+      <button id="btnSave" type="button" class="primary">Enregistrer la vidéo</button>
+      <button id="btnShare" type="button" hidden>Partager</button>
+      <button id="btnResultClose" type="button">Fermer</button>
+    </div>
+  </section>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <input id="fileInput" type="file" accept="video/*" hidden>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
